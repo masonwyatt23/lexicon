@@ -38129,6 +38129,19 @@ function unencodableMessage(found) {
 function escapeUnencodable(s) {
   return s.replace(UNENCODABLE_RE_G, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
 }
+function showTermEntry(value) {
+  return escapeUnencodable(JSON.stringify(value) ?? String(value));
+}
+function assertNoBlankTermEntries(term) {
+  for (const field of ["aliases", "never", "context"]) {
+    const list = term[field] ?? [];
+    const at = list.findIndex((s) => typeof s !== "string" || BLANK_ENTRY_RE.test(s));
+    if (at < 0) continue;
+    throw new InputError(
+      `term not added: ${field}[${at}] (${showTermEntry(list[at])}) is blank. Nothing was written; drop that entry or give the word and try again.`
+    );
+  }
+}
 function showTermName(s) {
   const shown = escapeUnencodable(s).replace(
     CONTROL_RE_G,
@@ -38307,12 +38320,13 @@ ${lines.join("\n")}`);
 function emptyLexicon() {
   return { version: 1, terms: [] };
 }
-var INVISIBLE_RE, CONTROL_RE, CONTROL_RE_G, ANSI_RE, OTHER_RE, DISPLAY_MAX_CHARS, UNENCODABLE_RE, UNENCODABLE_RE_G, UNENCODABLE_NOTE, CONTROL_ESCAPES, MODEL_PATH_MAX_CHARS, TERM_TEXT_FIELDS, buildCategory, buildScope, buildSource, built, TermCategorySchema, TermScopeSchema, TermSourceSchema, TermSchema, LexiconSettingsSchema, LexiconSchema, MAX_LISTED_ISSUES;
+var INVISIBLE_RE, CONTROL_RE, CONTROL_RE_G, ANSI_RE, OTHER_RE, DISPLAY_MAX_CHARS, UNENCODABLE_RE, UNENCODABLE_RE_G, UNENCODABLE_NOTE, BLANK_ENTRY_RE, CONTROL_ESCAPES, MODEL_PATH_MAX_CHARS, TERM_TEXT_FIELDS, buildCategory, buildScope, buildSource, built, TermCategorySchema, TermScopeSchema, TermSourceSchema, TermSchema, LexiconSettingsSchema, LexiconSchema, MAX_LISTED_ISSUES;
 var init_schema = __esm({
   "src/core/schema.ts"() {
     init_zod();
     init_caps();
     init_types3();
+    init_errors4();
     init_record2();
     init_caps();
     INVISIBLE_RE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
@@ -38324,6 +38338,7 @@ var init_schema = __esm({
     UNENCODABLE_RE = /[\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
     UNENCODABLE_RE_G = new RegExp(UNENCODABLE_RE.source, "g");
     UNENCODABLE_NOTE = "U+FFFE, U+FFFF and unpaired surrogates fit no file format";
+    BLANK_ENTRY_RE = /^[\s\p{Cf}]*$/u;
     CONTROL_ESCAPES = { "\n": "\\n", "\r": "\\r", "	": "\\t" };
     MODEL_PATH_MAX_CHARS = 120;
     TERM_TEXT_FIELDS = ["canonical", "aliases", "never", "context", "phonetic", "notes", "createdAt"];
@@ -53796,7 +53811,7 @@ async function projectWriteTrusted(opts = {}) {
 function prepareIncoming(term) {
   const trimmed = term.canonical.trim();
   if (!trimmed) throw new InputError("canonical must not be empty");
-  assertNoBlankEntries(term);
+  assertNoBlankTermEntries(term);
   const canonical = clean(trimmed) || trimmed;
   const prepared = { ...term, canonical, aliases: dedupeAliases((term.aliases ?? []).map(clean), canonical) };
   if (typeof term.phonetic === "string") prepared.phonetic = clean(term.phonetic);
@@ -53813,19 +53828,6 @@ function prepareIncoming(term) {
 function clean(s) {
   return typeof s === "string" ? stripInvisible(s).trim() : s;
 }
-function showEntry(value) {
-  return escapeUnencodable(JSON.stringify(value) ?? String(value));
-}
-function assertNoBlankEntries(term) {
-  for (const field of ["aliases", "never", "context"]) {
-    const list = term[field] ?? [];
-    const at = list.findIndex((s) => typeof s !== "string" || BLANK_ENTRY_RE.test(s));
-    if (at < 0) continue;
-    throw new InputError(
-      `term not added: ${field}[${at}] (${showEntry(list[at])}) is blank. Nothing was written; drop that entry or give the word and try again.`
-    );
-  }
-}
 function assertTermFields(term) {
   try {
     parseLexicon({ version: 1, terms: [term] });
@@ -53834,7 +53836,7 @@ function assertTermFields(term) {
       const at = /^(aliases|never|context)\[(\d+)\]/.exec(issue2);
       const value = at ? (term[at[1]] ?? [])[Number(at[2])] : void 0;
       if (value === void 0) return issue2;
-      const shown = showEntry(value.length > 24 ? `${value.slice(0, 24)}...` : value);
+      const shown = showTermEntry(value.length > 24 ? `${value.slice(0, 24)}...` : value);
       return issue2.replace(/^[^:]+/, (field) => `${field} (${shown})`);
     });
     if (issues.length === 0) throw err;
@@ -54116,7 +54118,7 @@ function dedupeCaseInsensitive(values) {
   }
   return out;
 }
-var import_node_fs6, import_node_os3, import_node_path6, import_yaml2, MAX_LEXICON_BYTES, HEADER_COMMENT, PARSE_CACHE_FILE_NAME, PARSE_CACHE_MIN_BYTES, PARSE_CACHE_VERSION, STALE_GLOBAL_MIN_BYTES, PARSE_FAILURE_FILE_NAME, PARSE_FAILURE_VERSION, CACHE_ENTRIES, PROJECT_PARSE_CACHE_FILE_NAME, PROJECT_PARSE_CACHE_VERSION, INDEX_CACHE_FILE_NAME, INDEX_CACHE_MIN_TERMS, INDEX_CACHE_HEAD_BYTES, TERM_KEY_ORDER, HITS_FILE_NAME, MAX_HITS_BYTES, ProjectTrustError, BLANK_ENTRY_RE;
+var import_node_fs6, import_node_os3, import_node_path6, import_yaml2, MAX_LEXICON_BYTES, HEADER_COMMENT, PARSE_CACHE_FILE_NAME, PARSE_CACHE_MIN_BYTES, PARSE_CACHE_VERSION, STALE_GLOBAL_MIN_BYTES, PARSE_FAILURE_FILE_NAME, PARSE_FAILURE_VERSION, CACHE_ENTRIES, PROJECT_PARSE_CACHE_FILE_NAME, PROJECT_PARSE_CACHE_VERSION, INDEX_CACHE_FILE_NAME, INDEX_CACHE_MIN_TERMS, INDEX_CACHE_HEAD_BYTES, TERM_KEY_ORDER, HITS_FILE_NAME, MAX_HITS_BYTES, ProjectTrustError;
 var init_store = __esm({
   "src/core/store.ts"() {
     import_node_fs6 = __toESM(require_node_fs());
@@ -54186,7 +54188,6 @@ var init_store = __esm({
         this.status = status;
       }
     };
-    BLANK_ENTRY_RE = /^[\s\p{Cf}]*$/u;
   }
 });
 
