@@ -33,14 +33,12 @@ describe('harvest FIXME marker', () => {
     expect(await harvestRepo(dir, options)).toEqual(control);
   });
 
-  it('harvests the name beside a FIXME comment and not the marker', async () => {
-    const dir = await repoWith('// FIXME: retry in QuasarWidget\nclass QuasarWidget {}\n');
+  it('counts a name in code and in its trailing FIXME comment', async () => {
+    const dir = await repoWith('QuasarWidget(); // FIXME: retry in QuasarWidget\n');
     const candidates = await harvestRepo(dir, { git: false, minCount: 1, symbols: true });
-    const names = candidates.map((c) => c.canonical);
-    expect(names).toContain('QuasarWidget');
-    for (const spelling of ['FIXME', 'Fixme', 'fixme']) {
-      expect(names).not.toContain(spelling);
-    }
+    expect(candidates.map(({ canonical, count }) => ({ canonical, count }))).toEqual([
+      { canonical: 'QuasarWidget', count: 2 },
+    ]);
   });
 
   it('does not propose FIXME even when it is the only comment word', async () => {
