@@ -30,6 +30,11 @@ describe('cleanTranscript bracketed tags adjacent to ordinary words', () => {
     expect(cleanTranscript('a[x]b[y]c[z]d')).toBe('a b c d');
   });
 
+  it('removes both adjacent tags and keeps spoken copies of their words in order', () => {
+    expect(cleanTranscript('The music faded [music][noise], then the noise stopped.'))
+      .toBe('The music faded, then the noise stopped.');
+  });
+
   it('removes tags at the edges of the text without touching the words', () => {
     expect(cleanTranscript('[MUSIC]hello')).toBe('hello');
     expect(cleanTranscript('hello[MUSIC]')).toBe('hello');

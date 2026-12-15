@@ -30,6 +30,10 @@ All notable changes to `@ashlr/lexicon` are recorded here. The format follows Ke
 
 ## Unreleased
 
+### Fixed
+
+- Remove the stray space before punctuation when adjacent bracketed tags are stripped from a transcript.
+
 ## 0.5.14 (2026-12-14)
 
 ### Added
