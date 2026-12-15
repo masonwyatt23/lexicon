@@ -3527,14 +3527,28 @@ describe('packs and aliases routes', () => {
     expect(await (await api2('GET', '/lexicon')).json()).toEqual(before);
   });
 
-  it('serves the URL-encoded aliases example in the contract', async () => {
+  it.each(['empty', 'seeded'])('serves the URL-encoded aliases contract with the %s lexicon', async (fixture) => {
     const contract = await fs.readFile(new URL('../docs/CONTRACT.md', import.meta.url), 'utf8');
     const example = contract.match(/For example, URL-encode the canonical name `Mason Wyatt`[\s\S]*?```http\s+GET (\/aliases\?canonical=[^\s]+)\s+```[\s\S]*?```json\s+([^\n]+)\s+```/);
     expect(example).not.toBeNull();
     expect(example![1]).toBe('/aliases?canonical=Mason%20Wyatt');
-    const response = await api2('GET', example![1]!);
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(JSON.parse(example![2]!));
+
+    const globalPath = path.join(home2, `aliases-doc-${fixture}`, 'lexicon.yaml');
+    if (fixture === 'seeded') {
+      await addTerm({ canonical: 'Mason Wyatt', aliases: ['stored-only spelling'] }, { cwd: cwd2, globalPath });
+    }
+
+    const server = createServer({ port: 0, cwd: cwd2, globalPath, quiet: true });
+    try {
+      const info = await server.start();
+      const response = await fetch(`${info.url}${example![1]}`, {
+        headers: { Authorization: `Bearer ${info.token}` },
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual(JSON.parse(example![2]!));
+    } finally {
+      await server.stop();
+    }
   });
 
   it('serves every documented aliases request and response', async () => {
