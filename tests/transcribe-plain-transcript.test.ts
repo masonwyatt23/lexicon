@@ -109,6 +109,15 @@ describe('transcribeFile plain transcript', () => {
     expect(result.output).toBe('Please [ask Ashlr.AI to send the report.');
   });
 
+  it('keeps an unmatched opening bracket and surrounding speech when stripping tags from stdout', async () => {
+    const { result } = await transcribe({
+      stdout: 'Check the draft [noise]. Then [send the report (applause) before noon.',
+    });
+    const expected = 'Check the draft. Then [send the report before noon.';
+    expect(result.raw).toBe(expected);
+    expect(result.output).toBe(expected);
+  });
+
   it('changes only whitespace when whisper pads ordinary speech', async () => {
     const { result } = await transcribe({ segments: ['  Please   review\nthe \tcafé   menu.  '] });
     expect(result.raw).toBe('Please review the café menu.');
