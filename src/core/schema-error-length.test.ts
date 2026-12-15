@@ -24,4 +24,13 @@ describe('term names in schema errors', () => {
       `Invalid lexicon:\n  - terms[0].canonical: must not contain ${found} (${reason}) in term "${shown}"`,
     );
   });
+
+  it('keeps the unpaired surrogate escape when the preview cut falls inside an emoji', () => {
+    const prefix = 'n'.repeat(32);
+    const canonical = `${prefix}\uDEAD🚀 tail`;
+    // The six-character escape puts the emoji across the 39-unit cut.
+    expect(() => parseLexicon({ terms: [{ canonical }] })).toThrow(
+      new Error(`Invalid lexicon:\n  - terms[0].canonical: must not contain U+DEAD (${reason}) in term "${prefix}\\uDEAD…"`),
+    );
+  });
 });
