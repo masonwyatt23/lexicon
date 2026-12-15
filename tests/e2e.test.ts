@@ -214,6 +214,28 @@ beforeAll(async () => {
 });
 
 describe.concurrent('e2e: documented setup cast', () => {
+  it('setup --help exits successfully without writing configuration', async () => {
+    const h = await freshHome('setup-help');
+    const config = path.join(h.home, '.codex', 'config.toml');
+    await fs.mkdir(path.dirname(config));
+    await fs.writeFile(config, '# existing Codex configuration\n');
+    const files = (await fs.readdir(h.home, { recursive: true })).sort();
+    const contents = await fs.readFile(config);
+    const { mtimeNs } = await fs.stat(config, { bigint: true });
+
+    const help = await runCli(['setup', '--help'], {
+      cwd: h.repo,
+      env: { ...h.env, APPDATA: path.join(h.home, 'AppData'), CLAUDE_CONFIG_DIR: path.join(h.home, '.claude'), PATH: '' },
+    });
+
+    expect(help.code, help.stderr).toBe(0);
+    expect(help.stdout).toContain('Usage: lexicon setup [options]');
+    expect(help.stderr).toBe('');
+    expect((await fs.readdir(h.home, { recursive: true })).sort()).toEqual(files);
+    expect(await fs.readFile(config)).toEqual(contents);
+    expect((await fs.stat(config, { bigint: true })).mtimeNs).toBe(mtimeNs);
+  });
+
   it('creates a lexicon and corrects the example without installing integrations', async () => {
     const h = await freshHome('setup-cast');
     const setup = await runCli([
