@@ -28,6 +28,27 @@ describe('harvest adjacent TODO and FIXME markers', () => {
   });
 });
 
+it('keeps adjacent marker words inside source identifiers alongside standalone markers', async () => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'lexicon-embedded-markers-'));
+  const dir = path.join(temp, 'repo');
+  try {
+    await fs.mkdir(dir);
+    await fs.writeFile(path.join(dir, 'markers.ts'), [
+      'class NebulaNOTEXXXBridge {} // NOTE: XXX: NebulaNOTEXXXBridge',
+      'class QuasarTODOFIXMEHACKQueue {} // TODO: FIXME: HACK: QuasarTODOFIXMEHACKQueue',
+    ].join('\n'));
+
+    const candidates = await harvestRepo(dir, { git: false, minCount: 1, symbols: true });
+    expect(candidates.map(({ canonical, category, count, evidence }) => ({ canonical, category, count, evidence })))
+      .toEqual([
+        { canonical: 'NebulaNOTEXXXBridge', category: 'identifier', count: 2, evidence: ['markers.ts'] },
+        { canonical: 'QuasarTODOFIXMEHACKQueue', category: 'identifier', count: 2, evidence: ['markers.ts'] },
+      ]);
+  } finally {
+    await fs.rm(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
 it.each([
   ['LF', '\n'],
   ['CRLF', '\r\n'],
