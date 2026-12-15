@@ -3537,6 +3537,22 @@ describe('packs and aliases routes', () => {
     expect(await response.json()).toEqual(JSON.parse(example![2]!));
   });
 
+  it('serves the documented aliases when another term stores the unknown canonical as an alias', async () => {
+    const globalPath = path.join(home2, 'unknown-canonical.yaml');
+    await addTerm({ canonical: 'Different Person', aliases: ['Mason Wyatt', 'stored-only-spelling'] }, { cwd: cwd2, globalPath });
+    const server = createServer({ port: 0, cwd: cwd2, globalPath, quiet: true });
+    try {
+      const info = await server.start();
+      const response = await fetch(`${info.url}/aliases?canonical=Mason%20Wyatt`, {
+        headers: { Authorization: `Bearer ${info.token}` },
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ canonical: 'Mason Wyatt', aliases: ['Mason Wiatt', 'Mason Wyat'] });
+    } finally {
+      await server.stop();
+    }
+  });
+
   it('serves every documented aliases request and response', async () => {
     const doc = await fs.readFile(aliasesDocUrl, 'utf8');
     const examples = [...doc.matchAll(aliasesExamplePattern)];
