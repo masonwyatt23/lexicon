@@ -15,6 +15,21 @@ describe('term names in schema errors', () => {
     );
   });
 
+  it('keeps short names readable and preserves whole emoji at the 40-unit cutoff', () => {
+    const short = 'Northwind 🚀';
+    const prefix = 'Northwind Operations Reporting Service'; // 38 UTF-16 code units
+    const atLimit = `${prefix}🚀`;
+    const overLimit = `${atLimit}2`;
+    const terms = [overLimit, short, atLimit].map((canonical) => ({ canonical, aliases: ['bad\uFFFF'] }));
+
+    expect(() => parseLexicon({ terms })).toThrow([
+      'Invalid lexicon:',
+      `  - terms[0].aliases[0]: must not contain U+FFFF (${reason}) in term "${prefix}…"`,
+      `  - terms[1].aliases[0]: must not contain U+FFFF (${reason}) in term "${short}"`,
+      `  - terms[2].aliases[0]: must not contain U+FFFF (${reason}) in term "${atLimit}"`,
+    ].join('\n'));
+  });
+
   it.each([
     { canonical: `A\uFFFE\uFFFF\uD800\uDC00\uDFFFz`, shown: 'A\\uFFFE\\uFFFF𐀀\\uDFFFz', found: 'U+FFFE' },
     { canonical: `${'n'.repeat(34)}\uD800`, shown: `${'n'.repeat(34)}\\uD800`, found: 'U+D800' },
