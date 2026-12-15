@@ -59,6 +59,17 @@ describe('harvest NOTE marker', () => {
     ]);
   });
 
+  it('counts names after repeated NOTE markers in one source string', async () => {
+    const dir = await repoWith('const message = "NOTE: QuasarWidget; NOTE: NebulaQueue; NOTE: QuasarWidget";\n');
+    const candidates = await harvestRepo(dir, { git: false, minCount: 1, symbols: true });
+
+    expect(candidates.map(({ canonical, category, count, evidence }) => ({ canonical, category, count, evidence })))
+      .toEqual([
+        { canonical: 'QuasarWidget', category: 'identifier', count: 2, evidence: ['marker.ts'] },
+        { canonical: 'NebulaQueue', category: 'identifier', count: 1, evidence: ['marker.ts'] },
+      ]);
+  });
+
   it('counts identifiers on both sides of a standalone NOTE line in a block comment', async () => {
     const dir = await repoWith([
       '/*',
