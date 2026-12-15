@@ -30,6 +30,16 @@ All notable changes to `@ashlr/lexicon` are recorded here. The format follows Ke
 
 ## Unreleased
 
+### Changed
+
+- `lexicon daemon --backend` with no value now lists the five clipboard backend names (`pbcopy`, `wl`, `xclip`, `xsel`, `powershell`), and an unknown argument says to rerun with `--help`. (#1273)
+
+### Internal
+
+- Bump the Homebrew formula (`packaging/homebrew/lexicon.rb`) to the 0.5.14 tag archive. (#1278)
+- Windows and macOS jobs no longer run on `pull_request` or `merge_group`, so they cannot hold the merge queue. The `Checks (windows)` and `Checks (macos)` jobs and `scripts/ci-os-paths.mjs` are gone; the install smokes for those systems run only on the daily schedule and manual dispatch. `Gate (windows)` and `Gate (macos)` still report from Ubuntu, and `CI Gate` is unchanged. This supersedes the 0.5.14 note about Windows and macOS pull request checks. (#1279)
+- The secret-shape scan reads diffs with `git diff --text --no-textconv`, so a path git treats as binary is scanned instead of passing as "Binary files differ". (#1280)
+
 ## 0.5.14 (2026-12-14)
 
 ### Added
